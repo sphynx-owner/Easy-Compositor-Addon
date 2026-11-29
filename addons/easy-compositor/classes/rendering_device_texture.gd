@@ -58,3 +58,71 @@ func get_size_3d() -> Vector3i:
 		return Vector3i(-1, -1, -1)
 	
 	return Vector3i(format_cache.width, format_cache.height, format_cache.depth)
+
+
+func handle_data(data: PackedByteArray) -> Variant:
+	var data_type: Variant.Type = get_data_type()
+	
+	match data_type:
+		TYPE_PACKED_INT32_ARRAY:
+			return data.to_int32_array()
+		
+		TYPE_PACKED_INT64_ARRAY:
+			return data.to_int64_array()
+		
+		TYPE_PACKED_FLOAT32_ARRAY:
+			return data.to_float32_array()
+		
+		TYPE_PACKED_FLOAT64_ARRAY:
+			return data.to_float64_array()
+		
+		TYPE_PACKED_VECTOR2_ARRAY:
+			return data.to_vector2_array()
+		
+		TYPE_PACKED_VECTOR3_ARRAY:
+			return data.to_vector3_array()
+		
+		TYPE_PACKED_VECTOR4_ARRAY:
+			return data.to_vector4_array()
+	
+	push_error("texture format not supported by godot")
+	return data
+
+
+func get_data_type() -> Variant.Type:
+	match format_cache.format:
+		RenderingDevice.DataFormat.DATA_FORMAT_R8_SINT,\
+		RenderingDevice.DataFormat.DATA_FORMAT_R16_SINT,\
+		RenderingDevice.DataFormat.DATA_FORMAT_R32_SINT,\
+		RenderingDevice.DataFormat.DATA_FORMAT_R8_UINT,\
+		RenderingDevice.DataFormat.DATA_FORMAT_S8_UINT,\
+		RenderingDevice.DataFormat.DATA_FORMAT_R16_UINT:
+			return TYPE_PACKED_INT32_ARRAY
+		
+		RenderingDevice.DataFormat.DATA_FORMAT_R64_SINT,\
+		RenderingDevice.DataFormat.DATA_FORMAT_R32_UINT:
+			return TYPE_PACKED_INT64_ARRAY
+		
+		RenderingDevice.DataFormat.DATA_FORMAT_R16_SFLOAT,\
+		RenderingDevice.DataFormat.DATA_FORMAT_R32_SFLOAT:
+			return TYPE_PACKED_FLOAT32_ARRAY
+		
+		RenderingDevice.DataFormat.DATA_FORMAT_R64_SFLOAT:
+			return TYPE_PACKED_FLOAT64_ARRAY
+		
+		RenderingDevice.DataFormat.DATA_FORMAT_R16G16_SFLOAT,\
+		RenderingDevice.DataFormat.DATA_FORMAT_R32G32_SFLOAT,\
+		RenderingDevice.DataFormat.DATA_FORMAT_R64G64_SFLOAT:
+			return TYPE_PACKED_VECTOR2_ARRAY
+		
+		RenderingDevice.DataFormat.DATA_FORMAT_R16G16B16_SFLOAT,\
+		RenderingDevice.DataFormat.DATA_FORMAT_R32G32B32_SFLOAT,\
+		RenderingDevice.DataFormat.DATA_FORMAT_R64G64B64_SFLOAT:
+			return TYPE_PACKED_VECTOR3_ARRAY
+		
+		RenderingDevice.DataFormat.DATA_FORMAT_R16G16B16A16_SFLOAT,\
+		RenderingDevice.DataFormat.DATA_FORMAT_R32G32B32A32_SFLOAT,\
+		RenderingDevice.DataFormat.DATA_FORMAT_R64G64B64A64_SFLOAT:
+			return TYPE_PACKED_VECTOR4_ARRAY
+	
+	return TYPE_PACKED_BYTE_ARRAY

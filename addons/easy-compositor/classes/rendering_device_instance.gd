@@ -4,6 +4,8 @@ class_name RenderingDeviceInstance
 # avoid redundant creation of things like samplers, which do not need to be recreated
 # more than once per rendering device.
 
+const ASYNC_TEXTURE_TYPE_CACHE_KEY: int = -1
+
 static var _instances_by_rd: Dictionary[RenderingDevice, RenderingDeviceInstance]
 
 var rd: RenderingDevice
@@ -108,3 +110,54 @@ func _notification(what: int):
 
 func is_valid() -> bool:
 	return !!rd
+
+
+func wait_for_all_textures_async(textures: Array[RenderingDeviceTexture], callback: Callable) -> void:
+	var outputs: Dictionary[int, Variant]
+	
+	for i in textures.size():
+		rd.texture_get_data_async(
+			textures[i].texture,
+			0,
+			_texture_async_data_callback.bind(i, outputs, textures, textures.size(), callback)
+		)
+
+
+func _texture_async_data_callback(
+	array: PackedByteArray,
+	index: int,
+	outputs: Dictionary[int, Variant],
+	# HACK @sphynx-owner: accepting the waited-on textures as a bound argument, a way of ensuring they are kept
+	# by reference until all texture datas are retrieved.
+	temp_textures: Array[RenderingDeviceTexture],
+	final_count: int,
+	callback: Callable
+) -> void:
+	var texture: RenderingDeviceTexture = temp_textures[index]
+	
+	var data: Variant = texture.handle_data(array)
+	
+	outputs.set(index, data)
+	
+	# Data type cache system. We check if all retrieved datas have the same type, and
+	# provide a typed array if that's the case. Otherwise a variant array is provided.
+	if !outputs.has(ASYNC_TEXTURE_TYPE_CACHE_KEY):
+		outputs.set(ASYNC_TEXTURE_TYPE_CACHE_KEY, typeof(data))
+	
+	if outputs.get(ASYNC_TEXTURE_TYPE_CACHE_KEY) != typeof(data):
+		outputs.set(ASYNC_TEXTURE_TYPE_CACHE_KEY, TYPE_NIL)
+	
+	# NOTE @sphynx-owner: we add 1 to account for the extra ASYNC_TEXTURE_TYPE_CACHE_KEY
+	if outputs.size() == (final_count + 1):
+		# NOTE @sphynx-owner: we do not specify the variable's array type on purpose, this allows us to type the created array
+		# however we need.
+		var serialized_outputs: Array = Array([], outputs.get(ASYNC_TEXTURE_TYPE_CACHE_KEY), "", null)
+		
+		outputs.erase(ASYNC_TEXTURE_TYPE_CACHE_KEY)
+		
+		serialized_outputs.resize(outputs.size())
+		
+		for i in outputs.keys():
+			serialized_outputs[i] = outputs.get(i)
+		
+		callback.call(serialized_outputs)
