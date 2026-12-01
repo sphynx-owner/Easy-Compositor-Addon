@@ -41,7 +41,7 @@ var shader: RID
 var pipeline: RID
 
 
-func _init(rd_instance: RenderingDeviceInstance, p_shader_stage: RDShaderFile, p_debug: bool = false) -> void:
+func _init(rd_instance: RenderingDeviceInstance, p_shader_stage: RDShaderFile, p_debug: bool = false, defines: Dictionary[String, String] = {}) -> void:
 	assert(rd_instance and rd_instance.is_valid(), "rd_instance must be valid to create shader stage")
 	
 	_init_gate = true
@@ -54,7 +54,7 @@ func _init(rd_instance: RenderingDeviceInstance, p_shader_stage: RDShaderFile, p
 	
 	_init_gate = false
 	
-	try_compile()
+	try_compile(defines)
 
 
 func _notification(what: int) -> void:
@@ -81,7 +81,7 @@ func needs_debug() -> bool:
 	return _needs_debug
 
 
-func try_compile() -> bool:
+func try_compile(defines: Dictionary[String, String] = {}) -> bool:
 	_free_rids()
 	
 	var shader_spirv: RDShaderSPIRV
@@ -95,6 +95,15 @@ func try_compile() -> bool:
 	var file_text: String = _get_shader_file_text(shader_stage)
 	
 	file_text = file_text.replace("#[compute]", "")
+	
+	var defines_string: String = ""
+	
+	for define in defines:
+		defines_string += "#define %s %s\n" % [define, defines[define]]
+	
+	var version_newline_index: int = file_text.find("\n", file_text.find("#version"))
+	
+	file_text = file_text.insert(version_newline_index + 1, defines_string)
 	
 	var found_index: int = -1
 	

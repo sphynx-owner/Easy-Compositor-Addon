@@ -94,6 +94,7 @@ func _notification(what: int):
 			return
 		
 		if is_local:
+			rd.submit()
 			rd.sync()
 		
 		_instance_predeleted(rd)
@@ -121,6 +122,79 @@ func wait_for_all_textures_async(textures: Array[RenderingDeviceTexture], callba
 			0,
 			_texture_async_data_callback.bind(i, outputs, textures, textures.size(), callback)
 		)
+
+
+func texture_update(texture: RenderingDeviceTexture, layer: int, data: PackedByteArray) -> Error:
+	return rd.texture_update(texture.texture, layer, data)
+
+
+func create_texture(
+	size: Vector2i,
+	data: Array[PackedByteArray] = [],
+	texture_format: RenderingDevice.DataFormat = EasyRenderingUtils.DEFAULT_TEXTURE_DATA_FORMAT,
+	usage_bits: int = EasyRenderingUtils.DEFAULT_TEXTURE_USAGE_BITS,
+	discardable = false
+) -> RenderingDeviceTexture:
+	return EasyRenderingUtils.create_texture(self, size, data, texture_format, usage_bits, discardable)
+
+
+func create_texture_1d(
+	size: int,
+	data: Array[PackedByteArray] = [],
+	texture_format: RenderingDevice.DataFormat = EasyRenderingUtils.DEFAULT_TEXTURE_DATA_FORMAT,
+	usage_bits: int = EasyRenderingUtils.DEFAULT_TEXTURE_USAGE_BITS,
+	discardable = false
+) -> RenderingDeviceTexture:
+	return EasyRenderingUtils.create_texture_1d(self, size, data, texture_format, usage_bits, discardable)
+
+
+func create_texture_3d(
+	size: Vector3i,
+	data: Array[PackedByteArray] = [],
+	texture_format: RenderingDevice.DataFormat = EasyRenderingUtils.DEFAULT_TEXTURE_DATA_FORMAT,
+	usage_bits: int = EasyRenderingUtils.DEFAULT_TEXTURE_USAGE_BITS,
+	discardable = false
+) -> RenderingDeviceTexture:
+	return EasyRenderingUtils.create_texture_3d(self, size, data, texture_format, usage_bits, discardable)
+
+
+func create_texture_from_format(
+	format: RDTextureFormat,
+	data: Array[PackedByteArray] = [],
+) -> RenderingDeviceTexture:
+	return EasyRenderingUtils.create_texture_from_format(self, format, data)
+
+
+func uniform_set_create(uniforms: Array[RDUniform], shader: CompiledShaderStage, shader_set: int) -> RenderingDeviceUniformSet:
+	var uniform_set: RID = rd.uniform_set_create(uniforms, shader.shader, shader_set)
+	
+	return RenderingDeviceUniformSet.new(self, uniform_set)
+
+
+func uniform_set_is_valid(uniform_set: RenderingDeviceUniformSet) -> bool:
+	return rd.uniform_set_is_valid(uniform_set.uniform_set)
+
+
+func submit() -> void:
+	rd.submit()
+
+
+func sync() -> void:
+	rd.sync()
+
+
+func get_sampler_uniform(
+	texture: RenderingDeviceTexture,
+	binding: int,
+	linear: bool = true
+) -> RDUniform:
+	return EasyRenderingUtils.get_sampler_uniform(self, texture.texture, binding, linear)
+
+
+# HACK @sphynx-owner: technically entirely unnecessary to be here, but is here for cleanliness nad consistency
+# with [method get_sampler_uniform].
+func get_image_uniform(texture: RenderingDeviceTexture, binding: int) -> RDUniform:
+	return EasyRenderingUtils.get_image_uniform(texture.texture, binding)
 
 
 func _texture_async_data_callback(

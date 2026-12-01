@@ -122,6 +122,37 @@ static func create_texture(
 	)
 
 
+static func create_texture_1d(
+	rd_instance: RenderingDeviceInstance,
+	size: int,
+	data: Array[PackedByteArray] = [],
+	texture_format: RenderingDevice.DataFormat = DEFAULT_TEXTURE_DATA_FORMAT,
+	usage_bits: int = DEFAULT_TEXTURE_USAGE_BITS,
+	discardable = false
+) -> RenderingDeviceTexture:
+	assert(rd_instance and rd_instance.is_valid(), "rd_instance must be valid")
+	
+	var format: RDTextureFormat = RDTextureFormat.new()
+	
+	format.texture_type = RenderingDevice.TEXTURE_TYPE_1D
+	format.format = texture_format
+	format.width = size
+	format.usage_bits = usage_bits
+	format.is_discardable = discardable
+	
+	var view: RDTextureView = RDTextureView.new()
+	
+	return RenderingDeviceTexture.new(
+		rd_instance,
+		rd_instance.rd.texture_create(
+			format,
+			view,
+			data
+		),
+		format
+	)
+
+
 static func create_texture_3d(
 	rd_instance: RenderingDeviceInstance,
 	size: Vector3i,
@@ -215,7 +246,7 @@ static func dispatch_stage(
 	rd_instance.rd.compute_list_bind_compute_pipeline(compute_list, compiled_shader_stage.pipeline)
 	
 	for i in range(uniform_sets.size()):
-		if uniform_sets[i] is Array and rd_instance.is_local:
+		if uniform_sets[i] is not RenderingDeviceUniformSet and rd_instance.is_local:
 			push_error("cannot create uniform set on dispatch for local rendering device, please pass in an array of uniform sets")
 			return false
 		
@@ -223,7 +254,7 @@ static func dispatch_stage(
 		
 		if rd_instance.is_local:
 			# TODO @sphynx-owner: allow caching of uniform sets.
-			uniform_set = uniform_sets[i]
+			uniform_set = uniform_sets[i].uniform_set
 			
 		else:
 			var uniforms: Array[RDUniform]
@@ -267,6 +298,12 @@ static func end_compute(rd_instance: RenderingDeviceInstance) -> void:
 	compute_lists_by_rd_instance.erase(rd_instance)
 
 
+## This function takes in [param primitive_count], which specifies a desired amount of entries to fit in the output
+## rectangle, as well as [param primitive_dimensions] which is the size of each primitive. The output is a rectangle which
+## dimensions neatly divide by the primitive's size, is reasonably square, and has AT LEAST as much room for the amount of 
+## primitives specified in [param primitive_count]. It might have extra space, it will likely not be a perfect square.
+## Use this function to quickly and easily arrive at reasonable data texture dimensions where entries are arranged
+## like an atlas.
 static func get_viable_rectangle_dimensions(primitive_count: int, primitive_dimensions: Vector2i = Vector2i(1, 1)) -> Vector2i:
 	var ratio: float = float(primitive_dimensions.x) / primitive_dimensions.y
 	
@@ -299,7 +336,7 @@ static func get_viable_rectangle_dimensions(primitive_count: int, primitive_dime
 		var result: int = root * root_2 - primitive_count
 		
 		if result >= 0 and result <= lenience:
-			return Vector2(root if flip else root_2, root_2 if flip else root)
+			return Vector2i(root if flip else root_2, root_2 if flip else root) * primitive_dimensions
 		
 		lenience += 2
 	
