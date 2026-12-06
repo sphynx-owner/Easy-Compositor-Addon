@@ -98,6 +98,10 @@ func try_compile(defines: Dictionary[String, String] = {}) -> bool:
 	
 	var defines_string: String = ""
 	
+	if OS.has_feature("double"):
+		if !defines.has("USE_DOUBLE_PRECISION"):
+			defines["USE_DOUBLE_PRECISION"] = ""
+	
 	for define in defines:
 		defines_string += "#define %s %s\n" % [define, defines[define]]
 	
