@@ -23,4 +23,4 @@ func _init(
 
 
 func _create() -> void:
-	rd_instance.rd.sampler_create(sampler_state)
+	sampler = rd_instance.rd.sampler_create(sampler_state)

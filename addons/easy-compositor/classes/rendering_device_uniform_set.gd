@@ -60,14 +60,14 @@ var _dirty: bool = false
 
 func _init(
 	p_rd_instance: RenderingDeviceInstance,
-	p_shader_stage: CompiledShaderStage,
 	p_uniforms: Array[RenderingDeviceUniform],
+	p_shader_stage: CompiledShaderStage,
 	p_shader_set: int,
 	p_uniform_set: RID = RID()
 ) -> void:
-	shader_stage = p_shader_stage
-	
 	uniforms = p_uniforms
+	
+	shader_stage = p_shader_stage
 	
 	shader_set = p_shader_set
 	

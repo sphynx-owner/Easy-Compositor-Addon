@@ -46,7 +46,7 @@ var uniform_type: RenderingDevice.UniformType:
 		uniform.uniform_type = value
 	
 	get():
-		return uniform.uniform_Type
+		return uniform.uniform_type
 
 
 func _init(

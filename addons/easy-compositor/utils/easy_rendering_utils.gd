@@ -125,7 +125,7 @@ static func copy_sampler_state(sampler_state: RDSamplerState) -> RDSamplerState:
 	dup.repeat_u = sampler_state.repeat_u
 	dup.repeat_v = sampler_state.repeat_v
 	dup.repeat_w = sampler_state.repeat_w
-	dup.unnormalize_uvw = sampler_state.unnormalize_uvw
+	dup.unnormalized_uvw = sampler_state.unnormalized_uvw
 	dup.use_anisotropy = sampler_state.use_anisotropy
 	
 	return dup
@@ -149,8 +149,6 @@ static func create_texture(
 	format.usage_bits = usage_bits
 	format.is_discardable = discardable
 	
-	var view: RDTextureView = RDTextureView.new()
-	
 	return RenderingDeviceTexture.new(rd_instance, format, data)
 
 
@@ -171,8 +169,6 @@ static func create_texture_1d(
 	format.width = size
 	format.usage_bits = usage_bits
 	format.is_discardable = discardable
-	
-	var view: RDTextureView = RDTextureView.new()
 	
 	return RenderingDeviceTexture.new(rd_instance, format, data)
 
@@ -197,8 +193,6 @@ static func create_texture_3d(
 	format.usage_bits = usage_bits
 	format.is_discardable = discardable
 	
-	var view: RDTextureView = RDTextureView.new()
-	
 	return RenderingDeviceTexture.new(rd_instance, format, data)
 
 
@@ -208,8 +202,6 @@ static func create_texture_from_format(
 	data: Array[PackedByteArray] = [],
 ) -> RenderingDeviceTexture:
 	assert(rd_instance and rd_instance.is_valid(), "rd_instance must be valid")
-	
-	var view: RDTextureView = RDTextureView.new()
 	
 	return RenderingDeviceTexture.new(rd_instance, format, data)
 

@@ -12,9 +12,9 @@ var rd: RenderingDevice
 
 var is_local: bool = false
 
-var linear_sampler: RID
+var linear_sampler: RenderingDeviceSampler
 
-var nearest_sampler: RID
+var nearest_sampler: RenderingDeviceSampler
 
 
 static func get_instance(rd: RenderingDevice = null) -> RenderingDeviceInstance:
@@ -75,14 +75,14 @@ func _init(p_rd: RenderingDevice, p_is_local: bool = false):
 	sampler_state.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_CLAMP_TO_EDGE
 	sampler_state.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_CLAMP_TO_EDGE
 	
-	linear_sampler = rd.sampler_create(sampler_state)
+	linear_sampler = RenderingDeviceSampler.new(self, sampler_state)
 	
 	sampler_state.min_filter = RenderingDevice.SAMPLER_FILTER_NEAREST
 	sampler_state.mag_filter = RenderingDevice.SAMPLER_FILTER_NEAREST
 	sampler_state.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_CLAMP_TO_EDGE
 	sampler_state.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_CLAMP_TO_EDGE
 	
-	nearest_sampler = rd.sampler_create(sampler_state)
+	nearest_sampler = RenderingDeviceSampler.new(self, sampler_state)
 	
 	_instance_created(rd, self)
 
@@ -98,12 +98,6 @@ func _notification(what: int):
 			rd.sync()
 		
 		_instance_predeleted(rd)
-		
-		if linear_sampler.is_valid():
-			rd.free_rid(linear_sampler)
-		
-		if nearest_sampler.is_valid():
-			rd.free_rid(nearest_sampler)
 		
 		if is_local:
 			rd.free()
@@ -138,7 +132,14 @@ func texture_update(texture: RenderingDeviceTexture, layer: int, data: PackedByt
 	return rd.texture_update(texture.texture, layer, data)
 
 
-func texture_clear(texture: RID, color: Color, base_mipmap: int, mipmap_count: int, base_layer: int, layer_count: int) -> Error:
+func texture_clear(
+	texture: RID,
+	color: Color,
+	base_mipmap: int,
+	mipmap_count: int,
+	base_layer: int,
+	layer_count: int
+) -> Error:
 	return rd.texture_clear(texture, color, base_mipmap, mipmap_count, base_layer, layer_count)
 
 
@@ -179,10 +180,12 @@ func create_texture_from_format(
 	return EasyRenderingUtils.create_texture_from_format(self, format, data)
 
 
-func uniform_set_create(uniforms: Array[RDUniform], shader: CompiledShaderStage, shader_set: int) -> RenderingDeviceUniformSet:
-	var uniform_set: RID = rd.uniform_set_create(uniforms, shader.shader, shader_set)
-	
-	return RenderingDeviceUniformSet.new(self, uniform_set, shader_set)
+func uniform_set_create(
+	uniforms: Array[RenderingDeviceUniform],
+	shader: CompiledShaderStage,
+	shader_set: int
+) -> RenderingDeviceUniformSet:
+	return RenderingDeviceUniformSet.new(self, uniforms, shader, shader_set)
 
 
 func uniform_set_is_valid(uniform_set: RenderingDeviceUniformSet) -> bool:
@@ -201,14 +204,22 @@ func get_sampler_uniform(
 	texture: RenderingDeviceTexture,
 	binding: int,
 	linear: bool = true
-) -> RDUniform:
-	return EasyRenderingUtils.get_sampler_uniform(self, texture.texture, binding, linear)
+) -> RenderingDeviceUniform:
+	return RenderingDeviceUniform.new(
+		[linear_sampler if linear else nearest_sampler, texture],
+		binding,
+		RenderingDevice.UniformType.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE
+	)
 
 
 # HACK @sphynx-owner: technically entirely unnecessary to be here, but is here for cleanliness nad consistency
 # with [method get_sampler_uniform].
-func get_image_uniform(texture: RenderingDeviceTexture, binding: int) -> RDUniform:
-	return EasyRenderingUtils.get_image_uniform(texture.texture, binding)
+func get_image_uniform(texture: RenderingDeviceTexture, binding: int) -> RenderingDeviceUniform:
+	return RenderingDeviceUniform.new(
+		[texture],
+		binding,
+		RenderingDevice.UniformType.UNIFORM_TYPE_IMAGE
+	)
 
 
 func _texture_async_data_callback(
@@ -237,8 +248,8 @@ func _texture_async_data_callback(
 	
 	# NOTE @sphynx-owner: we add 1 to account for the extra ASYNC_TEXTURE_TYPE_CACHE_KEY
 	if outputs.size() == (final_count + 1):
-		# NOTE @sphynx-owner: we do not specify the variable's array type on purpose, this allows us to type the created array
-		# however we need.
+		# NOTE @sphynx-owner: we do not specify the variable's array type on purpose, this allows us to type
+		# the created array however we need.
 		var serialized_outputs: Array = Array([], outputs.get(ASYNC_TEXTURE_TYPE_CACHE_KEY), "", null)
 		
 		outputs.erase(ASYNC_TEXTURE_TYPE_CACHE_KEY)
