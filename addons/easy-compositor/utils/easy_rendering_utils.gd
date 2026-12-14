@@ -91,6 +91,24 @@ static func divide_by_tile_size(size: int, tile_size: int) -> int:
 	return (size - 1) / tile_size + 1
 
 
+static func copy_format(format: RDTextureFormat) -> RDTextureFormat:
+	var dup: RDTextureFormat = RDTextureFormat.new()
+	
+	dup.array_layers = format.array_layers
+	dup.depth = format.depth
+	dup.format = format.format
+	dup.height = format.height
+	dup.is_discardable = format.is_discardable
+	dup.is_resolve_buffer = format.is_resolve_buffer
+	dup.mipmaps = format.mipmaps
+	dup.samples = format.samples
+	dup.texture_type = format.texture_type
+	dup.usage_bits = format.usage_bits
+	dup.width = format.width
+	
+	return dup
+
+
 static func create_texture(
 	rd_instance: RenderingDeviceInstance,
 	size: Vector2i,
@@ -111,15 +129,7 @@ static func create_texture(
 	
 	var view: RDTextureView = RDTextureView.new()
 	
-	return RenderingDeviceTexture.new(
-		rd_instance,
-		rd_instance.rd.texture_create(
-			format,
-			view,
-			data
-		),
-		format
-	)
+	return RenderingDeviceTexture.new(rd_instance, format, data)
 
 
 static func create_texture_1d(
@@ -142,15 +152,7 @@ static func create_texture_1d(
 	
 	var view: RDTextureView = RDTextureView.new()
 	
-	return RenderingDeviceTexture.new(
-		rd_instance,
-		rd_instance.rd.texture_create(
-			format,
-			view,
-			data
-		),
-		format
-	)
+	return RenderingDeviceTexture.new(rd_instance, format, data)
 
 
 static func create_texture_3d(
@@ -175,15 +177,7 @@ static func create_texture_3d(
 	
 	var view: RDTextureView = RDTextureView.new()
 	
-	return RenderingDeviceTexture.new(
-		rd_instance,
-		rd_instance.rd.texture_create(
-			format,
-			view,
-			data
-		),
-		format
-	)
+	return RenderingDeviceTexture.new(rd_instance, format, data)
 
 
 static func create_texture_from_format(
@@ -195,15 +189,7 @@ static func create_texture_from_format(
 	
 	var view: RDTextureView = RDTextureView.new()
 	
-	return RenderingDeviceTexture.new(
-		rd_instance,
-		rd_instance.rd.texture_create(
-			format,
-			view,
-			data
-		),
-		format
-	)
+	return RenderingDeviceTexture.new(rd_instance, copy_format(format), data)
 
 
 static func begin_compute(

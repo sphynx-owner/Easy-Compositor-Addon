@@ -113,6 +113,16 @@ func is_valid() -> bool:
 	return !!rd
 
 
+func free_rid(rid: RID) -> void:
+	if !is_valid():
+		push_error("cannot free rid, rendering device is invalid")
+		
+		return
+	
+	if rid.is_valid():
+		rd.free_rid(rid)
+
+
 func wait_for_all_textures_async(textures: Array[RenderingDeviceTexture], callback: Callable) -> void:
 	var outputs: Dictionary[int, Variant]
 	
@@ -126,6 +136,10 @@ func wait_for_all_textures_async(textures: Array[RenderingDeviceTexture], callba
 
 func texture_update(texture: RenderingDeviceTexture, layer: int, data: PackedByteArray) -> Error:
 	return rd.texture_update(texture.texture, layer, data)
+
+
+func texture_clear(texture: RID, color: Color, base_mipmap: int, mipmap_count: int, base_layer: int, layer_count: int) -> Error:
+	return rd.texture_clear(texture, color, base_mipmap, mipmap_count, base_layer, layer_count)
 
 
 func create_texture(
@@ -168,7 +182,7 @@ func create_texture_from_format(
 func uniform_set_create(uniforms: Array[RDUniform], shader: CompiledShaderStage, shader_set: int) -> RenderingDeviceUniformSet:
 	var uniform_set: RID = rd.uniform_set_create(uniforms, shader.shader, shader_set)
 	
-	return RenderingDeviceUniformSet.new(self, uniform_set)
+	return RenderingDeviceUniformSet.new(self, uniform_set, shader_set)
 
 
 func uniform_set_is_valid(uniform_set: RenderingDeviceUniformSet) -> bool:

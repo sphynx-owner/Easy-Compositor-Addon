@@ -1,30 +1,36 @@
 @tool
 class_name RenderingDeviceTexture
-
-var rd: RenderingDevice
-
-var texture: RID
+extends RenderingDeviceObject
 
 var format_cache: RDTextureFormat
 
+var temp_data: Array[PackedByteArray]
 
-func _init(rd_instance: RenderingDeviceInstance, p_texture: RID, p_format_cache: RDTextureFormat = null) -> void:
-	assert(rd_instance and rd_instance.is_valid(), "rd_instance must be valid")
+var texture: RID:
+	set(value):
+		rid = value
 	
-	rd = rd_instance.rd
-	
-	texture = p_texture
-	
-	format_cache = p_format_cache
+	get():
+		return rid
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE:
-		if !rd:
-			return
-		
-		if texture.is_valid():
-			rd.free_rid(texture)
+func _init(
+	p_rd_instance: RenderingDeviceInstance,
+	p_format: RDTextureFormat = null,
+	p_data: Array[PackedByteArray] = [],
+	p_texture: RID = RID()
+) -> void:
+	format_cache = p_format
+	
+	temp_data = p_data
+	
+	super(p_rd_instance, p_texture)
+
+
+func _create() -> void:
+	texture = rd_instance.rd.texture_create(format_cache, RDTextureView.new(), temp_data)
+	
+	temp_data = []
 
 
 ## WARNING: passing [code]true[/code] to [param copy_data] might trigger the cpu waiting on the GPU to release the texture
@@ -36,21 +42,31 @@ func create_copy(copy_data: bool = false) -> RenderingDeviceTexture:
 	var data: Array[PackedByteArray]
 	
 	if copy_data:
-		for i in format_cache.depth:
-			data.append(rd.texture_get_data(texture, i))
+		for i in format_cache.array_layers:
+			data.append(rd_instance.rd.texture_get_data(texture, i))
 	
-	return EasyRenderingUtils.create_texture_from_format(
-		RenderingDeviceInstance.get_instance(rd),
-		format_cache,
-		data
-	)
+	return RenderingDeviceTexture.new(rd_instance, EasyRenderingUtils.copy_format(format_cache), data)
+
+
+func update_size(size: Vector2i) -> void:
+	update_size_3d(Vector3i(size.x, size.y, 1))
+
+
+func update_size_3d(size: Vector3i) -> void:
+	if size == Vector3i(format_cache.width, format_cache.height, format_cache.depth):
+		return
+	
+	format_cache.width = size.x
+	format_cache.height = size.y
+	format_cache.depth = size.z
+	
+	_update()
 
 
 func get_size() -> Vector2i:
-	if !format_cache:
-		return Vector2i(-1, -1)
+	var size_3d: Vector3i = get_size_3d()
 	
-	return Vector2i(format_cache.width, format_cache.height)
+	return Vector2i(size_3d.x, size_3d.y)
 
 
 func get_size_3d() -> Vector3i:

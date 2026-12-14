@@ -4,6 +4,8 @@ class_name CompiledShaderStage
 # not just RenderingDevice.SHADER_STAGE_COMPUTE. This would potentially mean allowing multiple shaders to live
 # on the same shader file, and maybe integrating things like the RDShaderSource, which has multiple shader types.
 
+signal recompiled
+
 var rd: RenderingDevice
 
 var shader_stage: RDShaderFile:
@@ -151,6 +153,8 @@ func try_compile(defines: Dictionary[String, String] = {}) -> bool:
 	pipeline = rd.compute_pipeline_create(shader)
 	
 	_is_compiled = true
+	
+	recompiled.emit()
 	
 	return true
 
