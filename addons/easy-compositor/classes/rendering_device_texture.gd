@@ -20,7 +20,7 @@ func _init(
 	p_data: Array[PackedByteArray] = [],
 	p_texture: RID = RID()
 ) -> void:
-	format_cache = p_format
+	format_cache = EasyRenderingUtils.copy_texture_format(p_format)
 	
 	temp_data = p_data
 	
@@ -45,7 +45,7 @@ func create_copy(copy_data: bool = false) -> RenderingDeviceTexture:
 		for i in format_cache.array_layers:
 			data.append(rd_instance.rd.texture_get_data(texture, i))
 	
-	return RenderingDeviceTexture.new(rd_instance, EasyRenderingUtils.copy_format(format_cache), data)
+	return RenderingDeviceTexture.new(rd_instance, format_cache, data)
 
 
 func update_size(size: Vector2i) -> void:

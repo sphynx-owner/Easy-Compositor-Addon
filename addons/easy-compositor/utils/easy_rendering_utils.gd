@@ -91,7 +91,7 @@ static func divide_by_tile_size(size: int, tile_size: int) -> int:
 	return (size - 1) / tile_size + 1
 
 
-static func copy_format(format: RDTextureFormat) -> RDTextureFormat:
+static func copy_texture_format(format: RDTextureFormat) -> RDTextureFormat:
 	var dup: RDTextureFormat = RDTextureFormat.new()
 	
 	dup.array_layers = format.array_layers
@@ -105,6 +105,28 @@ static func copy_format(format: RDTextureFormat) -> RDTextureFormat:
 	dup.texture_type = format.texture_type
 	dup.usage_bits = format.usage_bits
 	dup.width = format.width
+	
+	return dup
+
+
+static func copy_sampler_state(sampler_state: RDSamplerState) -> RDSamplerState:
+	var dup: RDSamplerState = RDSamplerState.new()
+	
+	dup.anisotropy_max = sampler_state.anisotropy_max
+	dup.border_color = sampler_state.border_color
+	dup.compare_op = sampler_state.compare_op
+	dup.enable_compare = sampler_state.enable_compare
+	dup.lod_bias = sampler_state.lod_bias
+	dup.mag_filter = sampler_state.mag_filter
+	dup.max_lod = sampler_state.max_lod
+	dup.min_filter = sampler_state.min_filter
+	dup.min_lod = sampler_state.min_lod
+	dup.mip_filter = sampler_state.mip_filter
+	dup.repeat_u = sampler_state.repeat_u
+	dup.repeat_v = sampler_state.repeat_v
+	dup.repeat_w = sampler_state.repeat_w
+	dup.unnormalize_uvw = sampler_state.unnormalize_uvw
+	dup.use_anisotropy = sampler_state.use_anisotropy
 	
 	return dup
 
@@ -189,7 +211,7 @@ static func create_texture_from_format(
 	
 	var view: RDTextureView = RDTextureView.new()
 	
-	return RenderingDeviceTexture.new(rd_instance, copy_format(format), data)
+	return RenderingDeviceTexture.new(rd_instance, format, data)
 
 
 static func begin_compute(

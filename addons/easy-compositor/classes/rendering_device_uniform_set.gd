@@ -23,14 +23,14 @@ var uniforms: Array[RenderingDeviceUniform]:
 			return
 		
 		for uniform in uniforms:
-			if uniform and uniform.changed.is_connected(_mark_dirty):
-				uniform.changed.disconnect(_mark_dirty)
+			if uniform and uniform.updated.is_connected(_mark_dirty):
+				uniform.updated.disconnect(_mark_dirty)
 		
 		uniforms = value
 		
 		for uniform in uniforms:
-			if uniform and !uniform.changed.is_connected(_mark_dirty):
-				uniform.changed.connect(_mark_dirty)
+			if uniform and !uniform.updated.is_connected(_mark_dirty):
+				uniform.updated.connect(_mark_dirty)
 		
 		_mark_dirty()
 
@@ -46,8 +46,13 @@ var shader_set: int:
 var uniform_set: RID:
 	set(value):
 		rid = value
+		
+		_dirty = false
 	
 	get():
+		if _dirty:
+			_update()
+		
 		return rid
 
 var _dirty: bool = false
@@ -67,10 +72,6 @@ func _init(
 	shader_set = p_shader_set
 	
 	super(p_rd_instance, p_uniform_set)
-	
-	# Ensures that if we initialized with an existing uniform set,
-	# that it won't stay dirty afterwards.
-	_dirty = false
 
 
 func _is_valid() -> bool:
@@ -85,14 +86,7 @@ func _create() -> void:
 		null
 	)
 	
-	rd_instance.rd.uniform_set_create(rd_uniforms, shader_stage.shader, shader_set)
-	
-	_dirty = false
-
-
-func ensure_clean() -> void:
-	if _dirty:
-		_update()
+	uniform_set = rd_instance.rd.uniform_set_create(rd_uniforms, shader_stage.shader, shader_set)
 
 
 func _mark_dirty() -> void:
