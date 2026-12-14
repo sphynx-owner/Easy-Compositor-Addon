@@ -24,7 +24,7 @@ static func get_sampler_uniform(rd_instance: RenderingDeviceInstance, image: RID
 	
 	uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE
 	uniform.binding = binding
-	uniform.add_id(rd_instance.linear_sampler if linear else rd_instance.nearest_sampler)
+	uniform.add_id(rd_instance.linear_sampler.rid if linear else rd_instance.nearest_sampler.rid)
 	uniform.add_id(image)
 	
 	return uniform

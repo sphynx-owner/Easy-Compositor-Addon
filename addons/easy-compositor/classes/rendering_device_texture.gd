@@ -20,6 +20,9 @@ func _init(
 	p_data: Array[PackedByteArray] = [],
 	p_texture: RID = RID()
 ) -> void:
+	if p_texture.is_valid() and p_format == null:
+		p_format = p_rd_instance.rd.texture_get_format(p_texture)
+	
 	format_cache = EasyRenderingUtils.copy_texture_format(p_format)
 	
 	temp_data = p_data
@@ -48,17 +51,37 @@ func create_copy(copy_data: bool = false) -> RenderingDeviceTexture:
 	return RenderingDeviceTexture.new(rd_instance, format_cache, data)
 
 
-func update_size(size: Vector2i) -> void:
+func ensure_size_and_data(size: Vector2i, data: Array[PackedByteArray]) -> void:
+	ensure_size_3d_and_data(Vector3i(size.x, size.y, 1), data)
+
+
+func ensure_size_1d_and_data(size: int, data: Array[PackedByteArray]) -> void:
+	ensure_size_3d_and_data(Vector3i(size, 1, 1), data)
+
+
+func ensure_size_3d_and_data(size: Vector3i, data: Array[PackedByteArray]) -> void:
+	if size == Vector3i(format_cache.width, format_cache.height, format_cache.depth):
+		for layer in format_cache.array_layers:
+			rd_instance.texture_update(self, layer, data[layer])
+		
+		return
+	
+	update_size_3d(size, data)
+
+
+func update_size(size: Vector2i, data: Array[PackedByteArray] = []) -> void:
 	update_size_3d(Vector3i(size.x, size.y, 1))
 
 
-func update_size_3d(size: Vector3i) -> void:
+func update_size_3d(size: Vector3i, data: Array[PackedByteArray] = []) -> void:
 	if size == Vector3i(format_cache.width, format_cache.height, format_cache.depth):
 		return
 	
 	format_cache.width = size.x
 	format_cache.height = size.y
 	format_cache.depth = size.z
+	
+	temp_data = data
 	
 	_update()
 
