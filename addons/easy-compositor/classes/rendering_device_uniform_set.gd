@@ -74,8 +74,9 @@ func _init(
 	super(p_rd_instance, p_uniform_set)
 
 
-func _is_valid() -> bool:
-	return rd_instance.rd.uniform_set_is_valid(uniform_set)
+func _get_valid_callable() -> Callable:
+	return func(p_rd_instance: RenderingDeviceInstance, p_rid: RID):
+		return p_rd_instance.rd.uniform_set_is_valid(p_rid)
 
 
 func _create() -> void:
