@@ -74,9 +74,15 @@ func _init(
 	super(p_rd_instance, p_uniform_set)
 
 
-func _get_valid_callable() -> Callable:
-	return func(p_rd_instance: RenderingDeviceInstance, p_rid: RID):
-		return p_rd_instance.rd.uniform_set_is_valid(p_rid)
+func _get_clear_callable() -> Callable:
+	return func(p_rd: RenderingDevice, p_rid: RID) -> void:
+		if !p_rd:
+			return
+		
+		if p_rd.uniform_set_is_valid(p_rid):
+			p_rd.free_rid(p_rid)
+		
+		p_rid = RID()
 
 
 func _create() -> void:
