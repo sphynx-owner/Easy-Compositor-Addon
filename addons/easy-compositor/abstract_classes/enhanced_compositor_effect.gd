@@ -21,8 +21,6 @@ const PLACEHOLDER_VIEW_COUNT: int = 1
 
 const VERSION_SYMBOL: String = "// ENGINE_VERSION"
 
-const DEFAULT_GROUP_SIZE: Vector3 = Vector3(16, 16, 1)
-
 const DEFAULT_TEXTURE_UNIFORM_SET: int = 0
 
 const DEBUG_CONTEXT: String = "Debug"

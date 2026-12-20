@@ -61,8 +61,9 @@ func ensure_size_1d_and_data(size: int, data: Array[PackedByteArray]) -> void:
 
 func ensure_size_3d_and_data(size: Vector3i, data: Array[PackedByteArray]) -> void:
 	if size == Vector3i(format_cache.width, format_cache.height, format_cache.depth):
-		for layer in format_cache.array_layers:
-			rd_instance.texture_update(self, layer, data[layer])
+		if !data.is_empty():
+			for layer in format_cache.array_layers:
+				rd_instance.texture_update(self, layer, data[layer])
 		
 		return
 	

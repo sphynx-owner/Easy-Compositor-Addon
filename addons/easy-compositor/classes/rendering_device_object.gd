@@ -59,7 +59,7 @@ func _get_clear_callable() -> Callable:
 
 
 func _update() -> void:
-	_clear_callable.call()
+	_clear_callable.call(rd_cache, rid)
 	
 	if !rd_instance or !rd_instance.is_valid():
 		push_error("cannot create rid, rd_instance invalid")

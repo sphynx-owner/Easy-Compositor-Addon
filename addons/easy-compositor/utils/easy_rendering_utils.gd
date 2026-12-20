@@ -225,7 +225,7 @@ static func dispatch_stage(
 	compiled_shader_stage: CompiledShaderStage,
 	uniform_sets: Array,
 	push_constants: PackedByteArray,
-	dispatch_size: Vector3i,
+	render_size: Vector3i,
 	begin_and_end_manually: bool = false,
 	label: String = "DefaultLabel",
 	color: Color = Color(1, 1, 1, 1)
@@ -269,6 +269,8 @@ static func dispatch_stage(
 		rd_instance.rd.compute_list_bind_uniform_set(compute_list, uniform_set, i)
 	
 	rd_instance.rd.compute_list_set_push_constant(compute_list, push_constants, push_constants.size())
+	
+	var dispatch_size: Vector3i = get_groups_count(render_size, compiled_shader_stage.workgroup_size)
 	
 	rd_instance.rd.compute_list_dispatch(compute_list, dispatch_size.x, dispatch_size.y, dispatch_size.z)
 	

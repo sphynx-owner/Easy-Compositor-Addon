@@ -34,6 +34,10 @@ var debug: bool = false:
 		if !_init_gate:
 			try_compile()
 
+var defines: Dictionary[String, String]
+
+var workgroup_size: Vector3i
+
 var _init_gate: bool = false
 
 var _needs_debug: bool = false
@@ -43,7 +47,13 @@ var shader: RID
 var pipeline: RID
 
 
-func _init(rd_instance: RenderingDeviceInstance, p_shader_stage: RDShaderFile, p_debug: bool = false, defines: Dictionary[String, String] = {}) -> void:
+func _init(
+	rd_instance: RenderingDeviceInstance,
+	p_shader_stage: RDShaderFile,
+	p_debug: bool = false,
+	p_defines: Dictionary[String, String] = {},
+	p_workgroup_size: Vector3i = Vector3i(16, 16, 1)
+) -> void:
 	assert(rd_instance and rd_instance.is_valid(), "rd_instance must be valid to create shader stage")
 	
 	_init_gate = true
@@ -54,9 +64,13 @@ func _init(rd_instance: RenderingDeviceInstance, p_shader_stage: RDShaderFile, p
 	
 	debug = p_debug
 	
+	defines = p_defines
+	
+	workgroup_size = p_workgroup_size
+	
 	_init_gate = false
 	
-	try_compile(defines)
+	try_compile()
 
 
 func _notification(what: int) -> void:
@@ -83,7 +97,7 @@ func needs_debug() -> bool:
 	return _needs_debug
 
 
-func try_compile(defines: Dictionary[String, String] = {}) -> bool:
+func try_compile() -> bool:
 	_free_rids()
 	
 	var shader_spirv: RDShaderSPIRV
@@ -94,9 +108,19 @@ func try_compile(defines: Dictionary[String, String] = {}) -> bool:
 		push_error("shader file does not have a resource path, cannot generate shader stage")
 		return false
 	
+	if !_validate_workgroup_size():
+		push_error("shader file could not compile, workgroup size exceeds hardwar limit")
+		return false
+	
 	var file_text: String = _get_shader_file_text(shader_stage)
 	
 	file_text = file_text.replace("#[compute]", "")
+	
+	file_text = file_text.replace(
+		"// LAYOUT",
+		"layout(local_size_x = %d, local_size_y = %d, local_size_z = %d) in;"\
+		% [workgroup_size.x, workgroup_size.y, workgroup_size.z]
+	)
 	
 	var defines_string: String = ""
 	
@@ -187,3 +211,34 @@ func _free_rids() -> void:
 	_is_compiled = false
 	shader = RID()
 	pipeline = RID()
+
+
+func _validate_workgroup_size() -> bool:
+	if !rd:
+		push_error("cannot validate workgroup size with a missing rendering device")
+		return false
+	
+	if rd.limit_get(RenderingDevice.LIMIT_MAX_COMPUTE_WORKGROUP_SIZE_X) < workgroup_size.x:
+		push_error("workgroup size x of %d too large, expected %d" % [workgroup_size.x, rd.limit_get(RenderingDevice.LIMIT_MAX_COMPUTE_WORKGROUP_SIZE_X)])
+		return false
+	
+	if rd.limit_get(RenderingDevice.LIMIT_MAX_COMPUTE_WORKGROUP_SIZE_Y) < workgroup_size.y:
+		push_error("workgroup size y of %d too large, expected %d" % [workgroup_size.y, rd.limit_get(RenderingDevice.LIMIT_MAX_COMPUTE_WORKGROUP_SIZE_Y)])
+		return false
+	
+	if rd.limit_get(RenderingDevice.LIMIT_MAX_COMPUTE_WORKGROUP_SIZE_Z) < workgroup_size.z:
+		push_error("workgroup size z of %d too large, expected %d" % [workgroup_size.z, rd.limit_get(RenderingDevice.LIMIT_MAX_COMPUTE_WORKGROUP_SIZE_Z)])
+		return false
+	
+	var max_invocations: int = rd.limit_get(RenderingDevice.LIMIT_MAX_COMPUTE_WORKGROUP_INVOCATIONS)
+	
+	# HACK @sphynx-owner: I was running into issues on my machine where max_invocations is found to be
+	# 2^30. In practice the limit was 1024, so for now I have this ceiling to match it.
+	if max_invocations > 1024:
+		max_invocations = 1024
+	
+	if max_invocations < workgroup_size.x * workgroup_size.y * workgroup_size.z:
+		push_error("workgroup invocations %d exceed allowed limit of %d" % [workgroup_size.x * workgroup_size.y * workgroup_size.z, rd.limit_get(RenderingDevice.LIMIT_MAX_COMPUTE_WORKGROUP_INVOCATIONS)])
+		return false
+	
+	return true

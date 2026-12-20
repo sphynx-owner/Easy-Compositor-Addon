@@ -64,7 +64,7 @@ func _enhanced_render_callback(render_size: Vector2i):
 			get_sampler_uniform(color_image, 2)
 		],
 		EasyRenderingUtils.get_push_constants(float_push_constants, int_push_constant),
-		EasyRenderingUtils.get_groups_count(Vector3i(render_size.x, render_size.y, 1), DEFAULT_GROUP_SIZE)
+		Vector3i(render_size.x, render_size.y, 1)
 	)
 	
 	end_compute()

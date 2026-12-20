@@ -21,7 +21,7 @@ layout(push_constant, std430) uniform Params
 	int full_screen;
 } params;
 
-layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
+// LAYOUT
 
 void main() 
 {
