@@ -4,7 +4,7 @@ class_name CompiledShaderStage
 # not just RenderingDevice.SHADER_STAGE_COMPUTE. This would potentially mean allowing multiple shaders to live
 # on the same shader file, and maybe integrating things like the RDShaderSource, which has multiple shader types.
 
-var rd: RenderingDevice
+var rd_instance: RenderingDeviceInstance
 
 var shader_stage: RDShaderFile:
 	set(value):
@@ -41,12 +41,12 @@ var shader: RID
 var pipeline: RID
 
 
-func _init(rd_instance: RenderingDeviceInstance, p_shader_stage: RDShaderFile, p_debug: bool = false, defines: Dictionary[String, String] = {}) -> void:
-	assert(rd_instance and rd_instance.is_valid(), "rd_instance must be valid to create shader stage")
-	
+func _init(p_rd_instance: RenderingDeviceInstance, p_shader_stage: RDShaderFile, p_debug: bool = false, defines: Dictionary[String, String] = {}) -> void:
+	assert(RenderingDeviceInstance.is_valid(p_rd_instance), "rd_instance must be valid")
+
 	_init_gate = true
-	
-	rd = rd_instance.rd
+
+	rd_instance = p_rd_instance
 	
 	shader_stage = p_shader_stage
 	
@@ -59,6 +59,8 @@ func _init(rd_instance: RenderingDeviceInstance, p_shader_stage: RDShaderFile, p
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
+		var rd: RenderingDevice = RenderingDeviceInstance.try_valid(rd_instance)
+
 		if !rd:
 			return
 		
@@ -83,7 +85,13 @@ func needs_debug() -> bool:
 
 func try_compile(defines: Dictionary[String, String] = {}) -> bool:
 	_free_rids()
-	
+
+	var rd: RenderingDevice = RenderingDeviceInstance.try_valid(rd_instance)
+
+	if !rd:
+		push_error("rd_instance is not valid, cannot compile shader stage")
+		return false
+
 	var shader_spirv: RDShaderSPIRV
 	
 	_needs_debug = false
@@ -171,6 +179,7 @@ func _get_shader_file_text(shader_file: RDShaderFile) -> String:
 
 
 func _free_rids() -> void:
+	var rd: RenderingDevice = RenderingDeviceInstance.try_valid(rd_instance)
 	if !rd:
 		return
 	

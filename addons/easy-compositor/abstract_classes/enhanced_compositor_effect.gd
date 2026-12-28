@@ -101,7 +101,7 @@ func _render_callback(p_effect_callback_type: int, p_render_data: RenderData):
 	_current_render_scene_data = p_render_data.get_render_scene_data()
 	_current_rd_instance = RenderingDeviceInstance.get_instance()
 	
-	if !_current_rd_instance.is_valid():
+	if !RenderingDeviceInstance.is_valid(_current_rd_instance):
 		return
 	
 	_rd_instance_keepalive = _current_rd_instance
@@ -285,7 +285,7 @@ func end_compute() -> void:
 func _warm_up_shader_stages() -> void:
 	var rd_instance: RenderingDeviceInstance = RenderingDeviceInstance.get_instance()
 
-	if !rd_instance or !rd_instance.is_valid():
+	if !RenderingDeviceInstance.is_valid(rd_instance):
 		return
 
 	_rd_instance_keepalive = rd_instance

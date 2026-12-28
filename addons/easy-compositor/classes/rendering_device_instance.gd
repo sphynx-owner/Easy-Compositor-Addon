@@ -43,6 +43,14 @@ static func create_local() -> RenderingDeviceInstance:
 	return RenderingDeviceInstance.new(rd, true)
 
 
+static func is_valid(rd_instance: RenderingDeviceInstance) -> bool:
+	return is_instance_valid(rd_instance) and is_instance_valid(rd_instance.rd)
+
+
+static func try_valid(rd_instance: RenderingDeviceInstance) -> RenderingDevice:
+	return rd_instance.rd if is_valid(rd_instance) else null
+
+
 static func _instance_created(rd: RenderingDevice, instance: RenderingDeviceInstance) -> void:
 	_instances_by_rd[rd] = instance
 	
@@ -109,10 +117,6 @@ func _notification(what: int):
 			rd.free()
 
 
-func is_valid() -> bool:
-	return !!rd
-
-
 func wait_for_all_textures_async(textures: Array[RenderingDeviceTexture], callback: Callable) -> void:
 	var outputs: Dictionary[int, Variant]
 	
@@ -120,7 +124,7 @@ func wait_for_all_textures_async(textures: Array[RenderingDeviceTexture], callba
 		rd.texture_get_data_async(
 			textures[i].texture,
 			0,
-			_texture_async_data_callback.bind(i, outputs, textures, textures.size(), callback)
+			_texture_async_data_callback.bind(i, outputs, textures, textures.size(), callback, self)
 		)
 
 
@@ -205,7 +209,8 @@ func _texture_async_data_callback(
 	# by reference until all texture datas are retrieved.
 	temp_textures: Array[RenderingDeviceTexture],
 	final_count: int,
-	callback: Callable
+	callback: Callable,
+	_keepalive: RenderingDeviceInstance
 ) -> void:
 	var texture: RenderingDeviceTexture = temp_textures[index]
 	
