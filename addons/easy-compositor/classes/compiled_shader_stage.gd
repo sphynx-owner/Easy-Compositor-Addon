@@ -33,7 +33,7 @@ var debug: bool = false:
 			try_compile()
 
 var _init_gate: bool = false
-
+var _defines: Dictionary[String, String]
 var _needs_debug: bool = false
 var _is_compiled: bool = false
 
@@ -54,7 +54,12 @@ func _init(p_rd_instance: RenderingDeviceInstance, p_shader_stage: RDShaderFile,
 	
 	_init_gate = false
 	
-	try_compile(defines)
+	_defines.assign(defines)
+
+	if OS.has_feature("double") and !_defines.has("USE_DOUBLE_PRECISION"):
+		_defines["USE_DOUBLE_PRECISION"] = ""
+
+	try_compile()
 
 
 func _notification(what: int) -> void:
@@ -83,7 +88,7 @@ func needs_debug() -> bool:
 	return _needs_debug
 
 
-func try_compile(defines: Dictionary[String, String] = {}) -> bool:
+func try_compile() -> bool:
 	_free_rids()
 
 	var rd: RenderingDevice = RenderingDeviceInstance.try_valid(rd_instance)
@@ -106,12 +111,8 @@ func try_compile(defines: Dictionary[String, String] = {}) -> bool:
 	
 	var defines_string: String = ""
 	
-	if OS.has_feature("double"):
-		if !defines.has("USE_DOUBLE_PRECISION"):
-			defines["USE_DOUBLE_PRECISION"] = ""
-	
-	for define in defines:
-		defines_string += "#define %s %s\n" % [define, defines[define]]
+	for define in _defines:
+		defines_string += "#define %s %s\n" % [define, _defines[define]]
 	
 	var version_newline_index: int = file_text.find("\n", file_text.find("#version"))
 	
