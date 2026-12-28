@@ -26,7 +26,7 @@ func _notification(what: int) -> void:
 			return
 		
 		if texture.is_valid():
-			rd.free_rid(texture)
+			rd_instance.free_rid_safe(texture)
 
 
 ## WARNING: passing [code]true[/code] to [param copy_data] might trigger the cpu waiting on the GPU to release the texture

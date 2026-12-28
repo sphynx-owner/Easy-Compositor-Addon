@@ -20,5 +20,12 @@ func _notification(what: int) -> void:
 		if !rd:
 			return
 		
-		if rd.uniform_set_is_valid(uniform_set):
-			rd.free_rid(uniform_set)
+		if rd_instance.is_local:
+			_free_uniform_set(rd, uniform_set)
+		else:
+			RenderingServer.call_on_render_thread(_free_uniform_set.bind(rd, uniform_set))
+
+
+static func _free_uniform_set(rd: RenderingDevice, p_uniform_set: RID) -> void:
+	if rd.uniform_set_is_valid(p_uniform_set):
+		rd.free_rid(p_uniform_set)

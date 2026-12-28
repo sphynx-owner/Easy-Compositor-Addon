@@ -73,7 +73,7 @@ func _notification(what: int) -> void:
 		# trying to free it, even with an is_valid check after this, would
 		# result in an error: https://github.com/godotengine/godot/issues/103073
 		if shader.is_valid():
-			rd.free_rid(shader)
+			rd_instance.free_rid_safe(shader)
 		
 		_is_compiled = false
 		shader = RID()
@@ -188,7 +188,7 @@ func _free_rids() -> void:
 	# trying to free it, even with an is_valid check after this, would
 	# result in an error: https://github.com/godotengine/godot/issues/103073
 	if shader.is_valid():
-		rd.free_rid(shader)
+		rd_instance.free_rid_safe(shader)
 	
 	_is_compiled = false
 	shader = RID()

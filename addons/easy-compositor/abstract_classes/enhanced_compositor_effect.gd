@@ -68,10 +68,12 @@ var all_debug_images: Array[RID]
 #region Virtual Methods
 
 func _init() -> void:
-	RenderingServer.call_on_render_thread(_warm_up_shader_stages)
+	_queue_shader_warm_up.call_deferred()
+
 
 func _get_shader_stages() -> Array[RDShaderFile]:
 	return []
+
 
 static func _static_init() -> void:
 	var version_info: Dictionary = Engine.get_version_info()
@@ -281,6 +283,12 @@ func end_compute() -> void:
 #endregion
 
 #region Private Methods
+
+func _queue_shader_warm_up() -> void:
+	# There is no rendering device in headless mode or with the Compatibility renderer.
+	if RenderingServer.get_rendering_device():
+		RenderingServer.call_on_render_thread(_warm_up_shader_stages)
+
 
 func _warm_up_shader_stages() -> void:
 	var rd_instance: RenderingDeviceInstance = RenderingDeviceInstance.get_instance()

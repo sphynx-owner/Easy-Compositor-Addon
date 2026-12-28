@@ -59,6 +59,14 @@ static func _instance_created(rd: RenderingDevice, instance: RenderingDeviceInst
 	instance.unreference()
 
 
+# Static because self is already null during NOTIFICATION_PREDELETE
+static func _free_rid(p_rd: RenderingDevice, rid: RID, p_is_local: bool) -> void:
+	if p_is_local:
+		p_rd.free_rid(rid)
+	else:
+		RenderingServer.call_on_render_thread(p_rd.free_rid.bind(rid))
+
+
 static func _instance_predeleted(rd: RenderingDevice) -> void:
 	_instances_by_rd.erase(rd)
 
@@ -108,13 +116,19 @@ func _notification(what: int):
 		_instance_predeleted(rd)
 		
 		if linear_sampler.is_valid():
-			rd.free_rid(linear_sampler)
+			_free_rid(rd, linear_sampler, is_local)
 		
 		if nearest_sampler.is_valid():
-			rd.free_rid(nearest_sampler)
+			_free_rid(rd, nearest_sampler, is_local)
 		
 		if is_local:
 			rd.free()
+
+
+# The main rendering device only frees RIDs on the render thread, 
+# but the last reference to a wrapper can be dropped on any thread
+func free_rid_safe(rid: RID) -> void:
+	_free_rid(rd, rid, is_local)
 
 
 func wait_for_all_textures_async(textures: Array[RenderingDeviceTexture], callback: Callable) -> void:
