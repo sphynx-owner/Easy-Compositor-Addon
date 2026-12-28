@@ -41,7 +41,7 @@ static var DEBUG_SNIPPET: String
 
 static var DEBUG_TEXTURE_NAMES: Array[StringName]
 
-## Enabling this would include the DEBUG pre-processor in 
+## Enabling this would include the DEBUG pre-processor in
 ## the compute shader before compiling and creating the pipeline,
 ## As well as adding debug image uniforms and binding them automatically.
 @export var debug: bool = false:
@@ -59,6 +59,9 @@ var _current_render_scene_buffers: RenderSceneBuffersRD
 var _current_render_scene_data: RenderSceneDataRD
 
 var _current_rd_instance: RenderingDeviceInstance
+
+# RenderingDeviceInstance drops the registry's reference, so it only lives while someone holds it.
+var _rd_instance_keepalive: RenderingDeviceInstance
 
 var all_debug_images: Array[RID]
 
@@ -95,6 +98,8 @@ func _render_callback(p_effect_callback_type: int, p_render_data: RenderData):
 	if !_current_rd_instance.is_valid():
 		return
 	
+	_rd_instance_keepalive = _current_rd_instance
+
 	if !_current_render_scene_buffers or !_current_render_scene_data:
 		return
 	
@@ -119,9 +124,8 @@ func _render_callback(p_effect_callback_type: int, p_render_data: RenderData):
 	_enhanced_render_callback(render_size)
 	
 	all_debug_images.clear()
-	
-	# We set all these to null, especially the _current_rd_instance so that it would correctly get dereferenced and freed
-	# if possible.
+
+	# Per-frame handles are cleared; the device instance itself stays alive in _rd_instance_keepalive.
 	_current_render_scene_buffers = null
 	_current_render_scene_data = null
 	_current_rd_instance = null
