@@ -67,6 +67,12 @@ var all_debug_images: Array[RID]
 
 #region Virtual Methods
 
+func _init() -> void:
+	RenderingServer.call_on_render_thread(_warm_up_shader_stages)
+
+func _get_shader_stages() -> Array[RDShaderFile]:
+	return []
+
 static func _static_init() -> void:
 	var version_info: Dictionary = Engine.get_version_info()
 	
@@ -275,6 +281,19 @@ func end_compute() -> void:
 #endregion
 
 #region Private Methods
+
+func _warm_up_shader_stages() -> void:
+	var rd_instance: RenderingDeviceInstance = RenderingDeviceInstance.get_instance()
+
+	if !rd_instance or !rd_instance.is_valid():
+		return
+
+	_rd_instance_keepalive = rd_instance
+
+	for stage: RDShaderFile in _get_shader_stages():
+		if stage and !_all_shader_stages.has(stage):
+			_all_shader_stages[stage] = CompiledShaderStage.new(rd_instance, stage, debug)
+
 
 func _update_debug_enabled() -> void:
 	for compiled_shader_stage: CompiledShaderStage in _all_shader_stages.values():
