@@ -1,17 +1,17 @@
 @tool
 class_name RenderingDeviceTexture
 
-var rd: RenderingDevice
+var rd_instance: RenderingDeviceInstance
 
 var texture: RID
 
 var format_cache: RDTextureFormat
 
 
-func _init(rd_instance: RenderingDeviceInstance, p_texture: RID, p_format_cache: RDTextureFormat = null) -> void:
-	assert(rd_instance and rd_instance.is_valid(), "rd_instance must be valid")
-	
-	rd = rd_instance.rd
+func _init(p_rd_instance: RenderingDeviceInstance, p_texture: RID, p_format_cache: RDTextureFormat = null) -> void:
+	assert(RenderingDeviceInstance.is_valid(p_rd_instance), "rd_instance must be valid")
+
+	rd_instance = p_rd_instance
 	
 	texture = p_texture
 	
@@ -20,11 +20,13 @@ func _init(rd_instance: RenderingDeviceInstance, p_texture: RID, p_format_cache:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
+		var rd: RenderingDevice = RenderingDeviceInstance.try_valid(rd_instance)
+
 		if !rd:
 			return
 		
 		if texture.is_valid():
-			rd.free_rid(texture)
+			rd_instance.free_rid_safe(texture)
 
 
 ## WARNING: passing [code]true[/code] to [param copy_data] might trigger the cpu waiting on the GPU to release the texture
@@ -32,7 +34,12 @@ func create_copy(copy_data: bool = false) -> RenderingDeviceTexture:
 	if !format_cache:
 		push_error("cannot get texture copy, no format cached")
 		return null
-	
+
+	var rd: RenderingDevice = RenderingDeviceInstance.try_valid(rd_instance)
+	if !rd:
+		push_error("cannot get texture copy, rd_instance is not valid")
+		return null
+
 	var data: Array[PackedByteArray]
 	
 	if copy_data:
@@ -40,7 +47,7 @@ func create_copy(copy_data: bool = false) -> RenderingDeviceTexture:
 			data.append(rd.texture_get_data(texture, i))
 	
 	return EasyRenderingUtils.create_texture_from_format(
-		RenderingDeviceInstance.get_instance(rd),
+		rd_instance,
 		format_cache,
 		data
 	)

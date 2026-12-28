@@ -18,7 +18,7 @@ static func get_image_uniform(image: RID, binding: int) -> RDUniform:
 
 
 static func get_sampler_uniform(rd_instance: RenderingDeviceInstance, image: RID, binding: int, linear: bool = true) -> RDUniform:
-	assert(rd_instance and rd_instance.is_valid(), "rd_instance must be valid")
+	assert(RenderingDeviceInstance.is_valid(rd_instance), "rd_instance must be valid")
 	
 	var uniform := RDUniform.new()
 	
@@ -99,7 +99,7 @@ static func create_texture(
 	usage_bits: int = DEFAULT_TEXTURE_USAGE_BITS,
 	discardable = false
 ) -> RenderingDeviceTexture:
-	assert(rd_instance and rd_instance.is_valid(), "rd_instance must be valid")
+	assert(RenderingDeviceInstance.is_valid(rd_instance), "rd_instance must be valid")
 	
 	var format: RDTextureFormat = RDTextureFormat.new()
 	
@@ -130,7 +130,7 @@ static func create_texture_1d(
 	usage_bits: int = DEFAULT_TEXTURE_USAGE_BITS,
 	discardable = false
 ) -> RenderingDeviceTexture:
-	assert(rd_instance and rd_instance.is_valid(), "rd_instance must be valid")
+	assert(RenderingDeviceInstance.is_valid(rd_instance), "rd_instance must be valid")
 	
 	var format: RDTextureFormat = RDTextureFormat.new()
 	
@@ -161,7 +161,7 @@ static func create_texture_3d(
 	usage_bits: int = DEFAULT_TEXTURE_USAGE_BITS,
 	discardable = false
 ) -> RenderingDeviceTexture:
-	assert(rd_instance and rd_instance.is_valid(), "rd_instance must be valid")
+	assert(RenderingDeviceInstance.is_valid(rd_instance), "rd_instance must be valid")
 	
 	var format: RDTextureFormat = RDTextureFormat.new()
 	
@@ -191,7 +191,7 @@ static func create_texture_from_format(
 	format: RDTextureFormat,
 	data: Array[PackedByteArray] = [],
 ) -> RenderingDeviceTexture:
-	assert(rd_instance and rd_instance.is_valid(), "rd_instance must be valid")
+	assert(RenderingDeviceInstance.is_valid(rd_instance), "rd_instance must be valid")
 	
 	var view: RDTextureView = RDTextureView.new()
 	

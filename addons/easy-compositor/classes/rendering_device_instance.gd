@@ -43,12 +43,28 @@ static func create_local() -> RenderingDeviceInstance:
 	return RenderingDeviceInstance.new(rd, true)
 
 
+static func is_valid(rd_instance: RenderingDeviceInstance) -> bool:
+	return is_instance_valid(rd_instance) and is_instance_valid(rd_instance.rd)
+
+
+static func try_valid(rd_instance: RenderingDeviceInstance) -> RenderingDevice:
+	return rd_instance.rd if is_valid(rd_instance) else null
+
+
 static func _instance_created(rd: RenderingDevice, instance: RenderingDeviceInstance) -> void:
 	_instances_by_rd[rd] = instance
 	
 	# We don't want the reference held by _instances_by_rd to count towards the lifetime of the
 	# instance, so if any other reference holder dropped it it would get freed automatically
 	instance.unreference()
+
+
+# Static because self is already null during NOTIFICATION_PREDELETE
+static func _free_rid(p_rd: RenderingDevice, rid: RID, p_is_local: bool) -> void:
+	if p_is_local:
+		p_rd.free_rid(rid)
+	else:
+		RenderingServer.call_on_render_thread(p_rd.free_rid.bind(rid))
 
 
 static func _instance_predeleted(rd: RenderingDevice) -> void:
@@ -100,17 +116,19 @@ func _notification(what: int):
 		_instance_predeleted(rd)
 		
 		if linear_sampler.is_valid():
-			rd.free_rid(linear_sampler)
+			_free_rid(rd, linear_sampler, is_local)
 		
 		if nearest_sampler.is_valid():
-			rd.free_rid(nearest_sampler)
+			_free_rid(rd, nearest_sampler, is_local)
 		
 		if is_local:
 			rd.free()
 
 
-func is_valid() -> bool:
-	return !!rd
+# The main rendering device only frees RIDs on the render thread, 
+# but the last reference to a wrapper can be dropped on any thread
+func free_rid_safe(rid: RID) -> void:
+	_free_rid(rd, rid, is_local)
 
 
 func wait_for_all_textures_async(textures: Array[RenderingDeviceTexture], callback: Callable) -> void:
@@ -120,7 +138,7 @@ func wait_for_all_textures_async(textures: Array[RenderingDeviceTexture], callba
 		rd.texture_get_data_async(
 			textures[i].texture,
 			0,
-			_texture_async_data_callback.bind(i, outputs, textures, textures.size(), callback)
+			_texture_async_data_callback.bind(i, outputs, textures, textures.size(), callback, self)
 		)
 
 
@@ -205,7 +223,8 @@ func _texture_async_data_callback(
 	# by reference until all texture datas are retrieved.
 	temp_textures: Array[RenderingDeviceTexture],
 	final_count: int,
-	callback: Callable
+	callback: Callable,
+	_keepalive: RenderingDeviceInstance
 ) -> void:
 	var texture: RenderingDeviceTexture = temp_textures[index]
 	

@@ -4,7 +4,7 @@ class_name CompiledShaderStage
 # not just RenderingDevice.SHADER_STAGE_COMPUTE. This would potentially mean allowing multiple shaders to live
 # on the same shader file, and maybe integrating things like the RDShaderSource, which has multiple shader types.
 
-var rd: RenderingDevice
+var rd_instance: RenderingDeviceInstance
 
 var shader_stage: RDShaderFile:
 	set(value):
@@ -33,7 +33,7 @@ var debug: bool = false:
 			try_compile()
 
 var _init_gate: bool = false
-
+var _defines: Dictionary[String, String]
 var _needs_debug: bool = false
 var _is_compiled: bool = false
 
@@ -41,12 +41,12 @@ var shader: RID
 var pipeline: RID
 
 
-func _init(rd_instance: RenderingDeviceInstance, p_shader_stage: RDShaderFile, p_debug: bool = false, defines: Dictionary[String, String] = {}) -> void:
-	assert(rd_instance and rd_instance.is_valid(), "rd_instance must be valid to create shader stage")
-	
+func _init(p_rd_instance: RenderingDeviceInstance, p_shader_stage: RDShaderFile, p_debug: bool = false, defines: Dictionary[String, String] = {}) -> void:
+	assert(RenderingDeviceInstance.is_valid(p_rd_instance), "rd_instance must be valid")
+
 	_init_gate = true
-	
-	rd = rd_instance.rd
+
+	rd_instance = p_rd_instance
 	
 	shader_stage = p_shader_stage
 	
@@ -54,11 +54,18 @@ func _init(rd_instance: RenderingDeviceInstance, p_shader_stage: RDShaderFile, p
 	
 	_init_gate = false
 	
-	try_compile(defines)
+	_defines.assign(defines)
+
+	if OS.has_feature("double") and !_defines.has("USE_DOUBLE_PRECISION"):
+		_defines["USE_DOUBLE_PRECISION"] = ""
+
+	try_compile()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
+		var rd: RenderingDevice = RenderingDeviceInstance.try_valid(rd_instance)
+
 		if !rd:
 			return
 		
@@ -66,7 +73,7 @@ func _notification(what: int) -> void:
 		# trying to free it, even with an is_valid check after this, would
 		# result in an error: https://github.com/godotengine/godot/issues/103073
 		if shader.is_valid():
-			rd.free_rid(shader)
+			rd_instance.free_rid_safe(shader)
 		
 		_is_compiled = false
 		shader = RID()
@@ -81,9 +88,15 @@ func needs_debug() -> bool:
 	return _needs_debug
 
 
-func try_compile(defines: Dictionary[String, String] = {}) -> bool:
+func try_compile() -> bool:
 	_free_rids()
-	
+
+	var rd: RenderingDevice = RenderingDeviceInstance.try_valid(rd_instance)
+
+	if !rd:
+		push_error("rd_instance is not valid, cannot compile shader stage")
+		return false
+
 	var shader_spirv: RDShaderSPIRV
 	
 	_needs_debug = false
@@ -98,12 +111,8 @@ func try_compile(defines: Dictionary[String, String] = {}) -> bool:
 	
 	var defines_string: String = ""
 	
-	if OS.has_feature("double"):
-		if !defines.has("USE_DOUBLE_PRECISION"):
-			defines["USE_DOUBLE_PRECISION"] = ""
-	
-	for define in defines:
-		defines_string += "#define %s %s\n" % [define, defines[define]]
+	for define in _defines:
+		defines_string += "#define %s %s\n" % [define, _defines[define]]
 	
 	var version_newline_index: int = file_text.find("\n", file_text.find("#version"))
 	
@@ -171,6 +180,7 @@ func _get_shader_file_text(shader_file: RDShaderFile) -> String:
 
 
 func _free_rids() -> void:
+	var rd: RenderingDevice = RenderingDeviceInstance.try_valid(rd_instance)
 	if !rd:
 		return
 	
@@ -178,7 +188,7 @@ func _free_rids() -> void:
 	# trying to free it, even with an is_valid check after this, would
 	# result in an error: https://github.com/godotengine/godot/issues/103073
 	if shader.is_valid():
-		rd.free_rid(shader)
+		rd_instance.free_rid_safe(shader)
 	
 	_is_compiled = false
 	shader = RID()

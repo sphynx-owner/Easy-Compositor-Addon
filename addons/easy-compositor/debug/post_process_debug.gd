@@ -19,9 +19,15 @@ var past_color: StringName = "past_color"
 @export var freeze: bool = false
 
 func _init():
+	super()
+	
 	context = DEBUG_CONTEXT
 	
 	debug = true
+
+
+func _get_shader_stages() -> Array[RDShaderFile]:
+	return [overlay_stage]
 
 
 func _validate_property(property: Dictionary) -> void:
